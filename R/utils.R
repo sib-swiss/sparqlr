@@ -11,6 +11,13 @@ elapsed_time <- function(start_time, end_time) {
 }
 
 
+# Strip optional angle brackets from IRI strings (e.g. "<http://...>" ->
+# "http://...").
+strip_iri_brackets <- function(x) {
+  stringr::str_remove_all(x, "^<|>$")
+}
+
+
 #' Convert a 2-column tibble into a multi-line SPARQL prefix string.
 #'
 #' @param prefixes A tibble with columns "short" and "long", containing
@@ -21,7 +28,8 @@ as_sparql_prefix <- function(prefixes) {
   if (nrow(prefixes) == 0) {
     return("")
   }
-  paste0("PREFIX ", prefixes$short, ": <", prefixes$long, ">") |>
+  long_forms <- strip_iri_brackets(prefixes$long)
+  paste0("PREFIX ", prefixes$short, ": <", long_forms, ">") |>
     paste(collapse = "\n")
 }
 
@@ -96,7 +104,7 @@ load_prefixes_from_file <- function(path) {
     stringr::str_split_fixed("\\s+", 2) |>
     tibble::as_tibble(.name_repair = "minimal") |>
     rlang::set_names(c("short", "long")) |>
-    dplyr::mutate(long = stringr::str_remove_all(.data$long, "^<|>$")) |>
+    dplyr::mutate(long = strip_iri_brackets(.data$long)) |>
     dplyr::mutate(short = stringr::str_remove_all(.data$short, ":")) |>
     dplyr::arrange(.data$short) |>
     dplyr::distinct()

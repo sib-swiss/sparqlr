@@ -237,7 +237,7 @@ iri_replacement_function <- function(
   }
 
   short_forms <- unlist(prefixes$short)
-  long_forms <- unlist(prefixes$long)
+  long_forms <- strip_iri_brackets(unlist(prefixes$long))
 
   # List of pattern to match for a regexp.
   pattern <- if (replace_in_literal) {
@@ -349,9 +349,11 @@ convert_iri_style <- function(
     return(t)
   }
 
-  # Sort prefix tibble by decreasing length order, so that longer prefixes
-  # are matched (and replaced) before shorter ones.
-  prefixes <- dplyr::arrange(prefixes, dplyr::desc(nchar(.data$long)))
+  # Strip optional angle brackets and sort by decreasing length so longer
+  # prefixes are matched (and replaced) before shorter ones.
+  prefixes <- prefixes |>
+    dplyr::mutate(long = strip_iri_brackets(.data$long)) |>
+    dplyr::arrange(dplyr::desc(nchar(.data$long)))
 
   if (length(iri_style) == 1) {
     # Case 1: a single IRI style was passed and will be applied to all columns

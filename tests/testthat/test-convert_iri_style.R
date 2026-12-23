@@ -197,3 +197,46 @@ test_that("convert_iri_style prioritizes longer prefixes", {
   # Should match the longer prefix first.
   expect_equal(result$term, "example:term")
 })
+
+test_that(
+  "convert_iri_style supports IRI-style long forms with angle brackets",
+  {
+    prefixes_iri_style <- dplyr::mutate(
+      PREFIXES,
+      long = paste0("<", .data$long, ">")
+    )
+
+    for (style in c("short", "mdlink", "html", "long")) {
+      for (in_literal in c(FALSE, TRUE)) {
+        expect_identical(
+          convert_iri_style(
+            TEST_INPUT,
+            prefixes_iri_style,
+            iri_style = style,
+            replace_in_literal = in_literal
+          ),
+          convert_iri_style(
+            TEST_INPUT,
+            PREFIXES,
+            iri_style = style,
+            replace_in_literal = in_literal
+          )
+        )
+      }
+    }
+  }
+)
+
+test_that(
+  "convert_iri_style sorts mixed bracketed and bare prefixes by IRI length",
+  {
+    prefixes <- tibble::tibble(
+      short = c("ex", "exa"),
+      long = c("<http://example.org/>", "http://example.org/a")
+    )
+    input_tibble <- tibble::tibble(term = "<http://example.org/a/item>")
+    result <- convert_iri_style(input_tibble, prefixes, iri_style = "short")
+
+    expect_equal(result$term, "exa:/item")
+  }
+)
